@@ -29,3 +29,20 @@ can't change while it is being tested.
 The forecasts will be graded against DOE's EAGLE-I outage records for 2026, once they are published, against NWS
 warnings + SPC outlooks alone. On 2025, a year it never trained on, this model ranked new outages 2.2× better than
 those official forecasts.
+
+## The whole country (`usa/`)
+
+A second job (`.github/workflows/hourly-usa.yml`) forecasts every county of the lower 48 with the USA live model
+(storm-outage-risk `live/usa.py` at tag `live-usa-v1`, trained on 2020–2025). It never touches the Missouri + Illinois
+files above: everything it writes is in `usa/`.
+
+| Path | What |
+|---|---|
+| `usa/latest.json` | As `latest.json`, for 3,089 counties, plus `drivers`: for each county at 3% or more, what raises its chance (the model's own per-input contributions, summed into groups such as strong gusts, soaked ground, trees) |
+| `usa/predictions/YYYY/MM/DD/HH.parquet` | Every hour's forecast, one row per county |
+| `usa/feeds/<county>.xml`, `usa/alerts_state.json` | County alert feeds and the alerts running (`alerts/`) |
+| `usa/alerts_log.csv` | Every alert sent, one row each: the record the scorecard grades once outage reports are in |
+| `usa/outlook.svg` | One image of the counties on alert this hour (`outlook/make.py`) |
+
+The past hours of weather it needs (rain 72 hours back) are carried between runs in the Actions cache, and refilled
+from the HRRR archive when the cache is lost (a slower first hour).

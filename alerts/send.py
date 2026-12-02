@@ -12,11 +12,15 @@ The levels are chances, and a chance belongs to one model: config.json keeps the
 stamp in latest.json), each chosen to give the same number of alerts a year per county (docs in alerts/README.md).
 A forecast from a model with no levels in config.json sends nothing.
 
-Usage: python alerts/send.py [--latest latest.json] [--dry-run]
-Reads alerts/config.json, alerts/counties.json, alerts/state.json; writes alerts/state.json and feeds/<region>.xml.
+Usage: python alerts/send.py [--latest latest.json] [--state alerts/state.json] [--feeds feeds] [--log FILE] [--dry-run]
+Reads alerts/config.json, alerts/counties.json and the state file; writes the state file and <feeds>/<region>.xml.
+Each feed (MO + IL, USA) keeps its own state file and feeds folder.
+--log appends every alert sent to a CSV (one row per alert), the record the scorecard grades once outage reports for
+those hours are in.
 Push needs config ntfy.enabled; the token, if the server needs one, comes from the NTFY_TOKEN environment variable.
 """
 import argparse
+import csv
 import json
 import os
 import sys
@@ -29,6 +33,9 @@ from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+
+
+LOG_COLUMNS = ["decision_hour", "region", "level", "chance", "window_start", "window_end", "model_trained"]
 
 
 def hour(s):
@@ -127,6 +134,9 @@ def read_feed_items(path):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--latest", default=ROOT / "latest.json", type=Path)
+    ap.add_argument("--state", default=HERE / "state.json", type=Path, help="this feed's alerts running")
+    ap.add_argument("--feeds", default=ROOT / "feeds", type=Path, help="this feed's RSS folder")
+    ap.add_argument("--log", type=Path, help="append the alerts sent to this CSV")
     ap.add_argument("--dry-run", action="store_true", help="print the alerts; write and send nothing")
     a = ap.parse_args(argv)
 
@@ -140,14 +150,14 @@ def main(argv=None):
         return 0
     levels = sorted(levels, key=lambda lv: lv["chance"])
 
-    state_path = HERE / "state.json"
+    state_path = a.state
     state = json.loads(state_path.read_text()) if state_path.exists() else {}
     if state.get("_hour") and hour(state["_hour"]) >= hour(forecast["decision_hour"]):
         print(f"Alerts for {forecast['decision_hour']} already done.")
         return 0
     sends, new_state = decide(forecast, levels, state.get("counties", {}), cfg["quiet_hours"])
 
-    feeds = ROOT / "feeds"
+    feeds = a.feeds
     feeds.mkdir(exist_ok=True)
     made = forecast.get("generated_at")
     made = datetime.strptime(made, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC) if made else datetime.now(UTC)
@@ -172,6 +182,16 @@ def main(argv=None):
                 print(f"  push failed: {e}", file=sys.stderr)
     print(f"{len(sends)} alerts for {forecast['decision_hour']} ({len(new_state)} counties with an alert running)"
           + (f", {failed} pushes failed" if failed else ""))
+    if a.log and sends and not a.dry_run:
+        new_file = not a.log.exists()
+        a.log.parent.mkdir(parents=True, exist_ok=True)
+        with a.log.open("a", newline="") as f:
+            w = csv.writer(f)
+            if new_file:
+                w.writerow(LOG_COLUMNS)
+            for s in sends:
+                w.writerow([forecast["decision_hour"], s["region"], levels[s["level"]]["label"], s["chance"],
+                            *forecast["window"], model])
     if not a.dry_run:
         state_path.write_text(json.dumps({"_hour": forecast["decision_hour"], "model": model,
                                           "counties": new_state}, indent=1, sort_keys=True) + "\n")

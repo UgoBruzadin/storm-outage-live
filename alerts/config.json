@@ -19,10 +19,26 @@
       },
       {
         "label": "High",
-        "chance": 0.170,
+        "chance": 0.17,
         "priority": 4,
         "meaning": "About 4 to 5 alerts a year per county; in 2025 more than 1 in 4 was followed by an outage.",
         "derivation": "as above, at 4.5 alerts per county-year (the USA live model at 0.20)"
+      }
+    ],
+    "2026-11-14T17:58Z": [
+      {
+        "label": "Elevated",
+        "chance": 0.1,
+        "priority": 3,
+        "meaning": "About 11 alerts a year per county; in 2025 about 1 in 5 was followed by an outage.",
+        "derivation": "USA live model (live/model_usa): 0.10, its held-out 2025 (ml/alert_counts.py): 11.5 alerts per county-year, 20% followed by an outage, 28% of outages alerted"
+      },
+      {
+        "label": "High",
+        "chance": 0.2,
+        "priority": 4,
+        "meaning": "About 5 alerts a year per county; in 2025 more than 1 in 4 was followed by an outage.",
+        "derivation": "as above, at 0.20: 5.2 alerts per county-year, 28% followed, 17% of outages alerted"
       }
     ]
   }
