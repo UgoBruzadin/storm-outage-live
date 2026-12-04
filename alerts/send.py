@@ -7,12 +7,15 @@ An alert is sent when a county's chance reaches a level in config.json and eithe
     in storm-outage-risk counts alerts the same way), or
   - it reached a higher level than the alert running.
 While a county stays at or above a level, it is not alerted again: one alert per storm, not one per hour.
+Counties listed under "unreliable" in the --skip file get no alert, as in the 2025 replay the levels were chosen on
+(their outage record can't be trusted, so neither can their chance); the site hides them the same way.
 
 The levels are chances, and a chance belongs to one model: config.json keeps the levels per model (the `model_trained`
 stamp in latest.json), each chosen to give the same number of alerts a year per county (docs in alerts/README.md).
 A forecast from a model with no levels in config.json sends nothing.
 
-Usage: python alerts/send.py [--latest latest.json] [--state alerts/state.json] [--feeds feeds] [--log FILE] [--dry-run]
+Usage: python alerts/send.py [--latest latest.json] [--state alerts/state.json] [--feeds feeds] [--log FILE]
+                             [--skip outlook/outlook_shapes.json] [--dry-run]
 Reads alerts/config.json, alerts/counties.json and the state file; writes the state file and <feeds>/<region>.xml.
 Each feed (MO + IL, USA) keeps its own state file and feeds folder.
 --log appends every alert sent to a CSV (one row per alert), the record the scorecard grades once outage reports for
@@ -137,6 +140,7 @@ def main(argv=None):
     ap.add_argument("--state", default=HERE / "state.json", type=Path, help="this feed's alerts running")
     ap.add_argument("--feeds", default=ROOT / "feeds", type=Path, help="this feed's RSS folder")
     ap.add_argument("--log", type=Path, help="append the alerts sent to this CSV")
+    ap.add_argument("--skip", type=Path, help="a JSON file whose \"unreliable\" list gets no alerts")
     ap.add_argument("--dry-run", action="store_true", help="print the alerts; write and send nothing")
     a = ap.parse_args(argv)
 
@@ -155,6 +159,9 @@ def main(argv=None):
     if state.get("_hour") and hour(state["_hour"]) >= hour(forecast["decision_hour"]):
         print(f"Alerts for {forecast['decision_hour']} already done.")
         return 0
+    if a.skip:
+        skip = set(json.loads(a.skip.read_text()).get("unreliable", []))
+        forecast = {**forecast, "counties": [c for c in forecast["counties"] if c[0] not in skip]}
     sends, new_state = decide(forecast, levels, state.get("counties", {}), cfg["quiet_hours"])
 
     feeds = a.feeds

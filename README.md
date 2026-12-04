@@ -32,9 +32,11 @@ those official forecasts.
 
 ## The whole country (`usa/`)
 
-A second job (`.github/workflows/hourly-usa.yml`) forecasts every county of the lower 48 with the USA live model
-(storm-outage-risk `live/usa.py` at tag `live-usa-v1`, trained on 2020–2025). It never touches the Missouri + Illinois
-files above: everything it writes is in `usa/`.
+A second job in the same workflow (`.github/workflows/hourly.yml`, job `usa`) forecasts every county of the lower 48
+with the USA live model (storm-outage-risk `live/usa.py` at tag `live-usa-v1`, trained on 2020–2025). The two jobs run
+side by side on every trigger. It never touches the Missouri + Illinois files above: everything it writes is in `usa/`.
+The 17 counties whose outage record is unreliable (`outlook/outlook_shapes.json`, `unreliable`) get a forecast but
+no alerts, as in the 2025 replay the alert levels were chosen on.
 
 | Path | What |
 |---|---|
@@ -42,7 +44,7 @@ files above: everything it writes is in `usa/`.
 | `usa/predictions/YYYY/MM/DD/HH.parquet` | Every hour's forecast, one row per county |
 | `usa/feeds/<county>.xml`, `usa/alerts_state.json` | County alert feeds and the alerts running (`alerts/`) |
 | `usa/alerts_log.csv` | Every alert sent, one row each: the record the scorecard grades once outage reports are in |
-| `usa/outlook.svg` | One image of the counties on alert this hour (`outlook/make.py`) |
+| `usa/outlook.svg` | One image of the counties on alert this hour (`outlook/make.py`), also at https://ugobruzadin.github.io/storm-outage-live/usa/outlook.svg |
 
 The past hours of weather it needs (rain 72 hours back) are carried between runs in the Actions cache, and refilled
 from the HRRR archive when the cache is lost (a slower first hour).
