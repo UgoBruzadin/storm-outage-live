@@ -15,7 +15,7 @@ https://ugobruzadin.github.io/storm-outage-risk/
 | Path | What |
 |---|---|
 | `latest.json` | The newest hour: decision time, the 6-hour window, the forecast runs used, and per county `[fips, chance, low, high, alert]` |
-| `hours/YYYY/MM/DD/HH.json` | A copy of `latest.json` for every hour, for the story page's map of the past 12 hours |
+| `hours/YYYY/MM/DD/HH.json`, `hours/index.json` | A copy of `latest.json` for every hour, and the list of hours saved: the story page's time slider (`tools/hours.py`) |
 | `predictions/YYYY/MM/DD/HH.parquet` | Every hour's forecast, one row per county |
 | `inputs/YYYY/MM/DD/HH.csv.gz` | The inputs behind it (shakedown period only; rebuildable from the public archives) |
 
@@ -42,6 +42,7 @@ no alerts, as in the 2025 replay the alert levels were chosen on.
 |---|---|
 | `usa/latest.json` | As `latest.json`, for 3,089 counties, plus `drivers`: for each county at 3% or more, what raises its chance (the model's own per-input contributions, summed into groups such as strong gusts, soaked ground, trees) |
 | `usa/predictions/YYYY/MM/DD/HH.parquet` | Every hour's forecast, one row per county |
+| `usa/hours/YYYY/MM/DD/HH.json`, `usa/hours/index.json` | Every hour's forecast for the counties at 0.5% or more, and the list of hours saved: the app's time slider (`tools/hours.py`) |
 | `usa/feeds/<county>.xml`, `usa/alerts_state.json` | County alert feeds and the alerts running (`alerts/`) |
 | `usa/alerts_log.csv` | Every alert sent, one row each: the record the scorecard grades once outage reports are in |
 | `usa/outlook.svg` | One image of the counties on alert this hour (`outlook/make.py`), also at https://ugobruzadin.github.io/storm-outage-live/usa/outlook.svg |

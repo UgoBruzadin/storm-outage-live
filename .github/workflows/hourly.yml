@@ -81,7 +81,8 @@ jobs:
           git config user.name "storm-outage-live bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir -p "hours/$(dirname "${{ steps.hour.outputs.path }}")"
-          cp latest.json "hours/${{ steps.hour.outputs.path }}.json"      # the story page's past 12 hours
+          cp latest.json "hours/${{ steps.hour.outputs.path }}.json"      # the story page's time slider
+          python tools/hours.py index hours
           git add latest.json hours predictions inputs
           git add alerts/state.json feeds 2>/dev/null || true     # absent until the first alert
           git diff --cached --quiet && exit 0
@@ -177,6 +178,7 @@ jobs:
         run: |
           git config user.name "storm-outage-live bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python tools/hours.py slim usa/latest.json usa/hours           # the app's time slider
           git add usa
           git diff --cached --quiet && exit 0
           git commit -q -m "USA forecast $(python -c 'import json; print(json.load(open("usa/latest.json"))["decision_hour"])')"
