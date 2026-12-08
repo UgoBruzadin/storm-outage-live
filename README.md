@@ -24,6 +24,9 @@ forecasts. The job runs the code at tag
 [`live-v1.1`](https://github.com/UgoBruzadin/storm-outage-risk/tree/live-v1.1/live) of storm-outage-risk: the model
 can't change while it is being tested.
 
+GitHub delivers the workflow's every-5-minutes schedule only every few hours, so `.github/workflows/ticker.yml`
+starts it at :25 and :45 of every hour, handing over to a fresh run of itself every 5.5 hours.
+
 ## The blind test
 
 The forecasts will be graded against DOE's EAGLE-I outage records for 2026, once they are published, against NWS

@@ -1,0 +1,50 @@
+name: Ticker
+
+# Starts the hourly forecasts (hourly.yml) at :25 and :45 of every hour. GitHub delivers hourly.yml's own
+# every-5-minutes schedule only about every 8 hours, so without this most hours would have no forecast.
+#
+# One run of this workflow lasts about 5.5 hours (a job may run at most 6), then starts the next run of itself
+# (a workflow_dispatch from GITHUB_TOKEN is allowed to start a new run). The schedule below restarts the chain if it
+# ever breaks; the concurrency group keeps at most one chain: a second run waits, and a newer waiting run replaces
+# an older one.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "10 */6 * * *"
+
+permissions:
+  actions: write
+
+concurrency:
+  group: ticker
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Start hourly.yml at :25 and :45 for about 5.5 hours
+        run: |
+          end=$(( $(date +%s) + 330 * 60 ))
+          while true; do
+            now=$(date +%s)
+            hour=$(( now / 3600 * 3600 ))
+            next=""
+            for m in 25 45 85; do                       # 85 = :25 of the next hour
+              t=$(( hour + m * 60 ))
+              if [ "$t" -gt "$now" ]; then next=$t; break; fi
+            done
+            [ "$next" -lt "$end" ] || break
+            sleep $(( next - now ))
+            echo "$(date -u +%H:%M) starting hourly.yml"
+            gh workflow run hourly.yml --repo "$REPO" || echo "dispatch failed; the next one is in 20-40 minutes"
+          done
+
+      - name: Hand over to the next ticker
+        if: always()
+        run: gh workflow run ticker.yml --repo "$REPO"
